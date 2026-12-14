@@ -5,10 +5,7 @@
 @section('content')
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
-        <h3 class="fw-bold text-dark mb-1">Selamat Datang, {{ $user->nama }}!</h3>
-        <p class="text-muted mb-0">
-            Anda masuk sebagai <strong class="text-primary">{{ $user->role_label }}</strong> di Sistem Deteksi Anomali Harga BPS Kota Palembang.
-        </p>
+        <h3 class="fw-bold text-dark mb-1">Selamat Datang, {{ $user->nama }}</h3>
     </div>
     <div class="d-flex gap-2">
         @if(Auth::user()->isOperator())
@@ -63,7 +60,7 @@
                 <div>
                     <div class="text-muted small fw-semibold">Terindikasi Anomali</div>
                     <div class="fs-3 fw-bold text-danger mt-1">{{ number_format($stats['total_anomali']) }}</div>
-                    <div class="small text-secondary mt-1">Perlu pemeriksaan manusia</div>
+                    <div class="small text-secondary mt-1">Perlu Pemeriksaan Operator</div>
                 </div>
                 <div class="bg-danger bg-opacity-10 rounded-3 p-3 text-danger">
                     <i class="bi bi-exclamation-triangle-fill fs-2"></i>
@@ -100,7 +97,6 @@
                     <h5 class="fw-bold mb-1 text-dark">
                         <i class="bi bi-bell-fill text-danger me-2"></i>Anomali Baru yang Memerlukan Pemeriksaan
                     </h5>
-                    <p class="small text-muted mb-0">Pemeriksaan manusia penting untuk memverifikasi kondisi riil pasar</p>
                 </div>
                 <a href="{{ route('rekapitulasi.index', ['status_anomali' => 'anomali', 'status_pemeriksaan' => 'belum_diperiksa']) }}" class="small text-decoration-none">Lihat Semua &rarr;</a>
             </div>
@@ -152,9 +148,8 @@
             <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                 <div>
                     <h5 class="fw-bold mb-1 text-dark">
-                        <i class="bi bi-clock-history text-primary me-2"></i>Eksekusi Deteksi Terakhir
+                        <i class="bi bi-clock-history text-primary me-2"></i>Riwayat Deteksi Terakhir
                     </h5>
-                    <p class="small text-muted mb-0">Riwayat eksekusi Isolation Forest</p>
                 </div>
                 @if(Auth::user()->isOperator())
                     <a href="{{ route('deteksi.index') }}" class="small text-decoration-none">Semua &rarr;</a>

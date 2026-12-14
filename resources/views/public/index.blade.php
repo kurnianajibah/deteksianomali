@@ -26,7 +26,6 @@
                 <div class="rounded-3 p-3 text-start shadow-sm" style="background-color: rgba(242, 111, 33, 0.85); border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px);">
                     <div class="small text-white">Pasar Terpantau</div>
                     <div class="fs-4 fw-bold text-white">{{ $totalPasarAktif }} Pasar Tradisional</div>
-                    <div class="small text-white opacity-75 mt-1">Sumber: Survei Harga Pasar BPS</div>
                 </div>
             </div>
         </div>
@@ -124,7 +123,7 @@
     <!-- GRAFIK VISUALISASI -->
     <div class="row g-4 mb-4">
         <!-- BAR CHART: PERBANDINGAN RATA-RATA HARGA PASAR -->
-        <div class="col-lg-4">
+        <div class="col-lg-6">
             <div class="card card-custom p-4 shadow-sm h-100">
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                     <div>
@@ -149,10 +148,9 @@
                 @endif
             </div>
         </div>
-    </div>
-
-    <!-- TABEL HARGA TERKINI PER PASAR -->
-    <div class="card card-custom p-4 shadow-sm mb-4">
+        <!-- TABEL HARGA TERKINI PER PASAR -->
+    <div class="col-lg-6">
+    <div class="card card-custom p-4 shadow-sm h-100">
         <h5 class="fw-bold mb-3 text-dark">
             <i class="bi bi-table text-primary me-2"></i>Daftar Harga Terkini Berdasarkan Pasar ({{ $selectedKomoditas->nama_bahan }})
         </h5>
@@ -200,6 +198,7 @@
                 </tbody>
             </table>
         </div>
+    </div>
     </div>
     @endif
 </div>

@@ -10,7 +10,7 @@
             {!! $deteksi->status_badge !!}
         </div>
         <p class="text-muted mb-0">
-            Model: <strong>{{ $deteksi->nama_model }}</strong> &bull; Dijalankan oleh <strong>{{ $deteksi->user?->nama ?? 'Sistem' }}</strong> pada {{ $deteksi->created_at->format('d M Y H:i') }}
+            Dijalankan oleh <strong>{{ $deteksi->user?->nama ?? 'Sistem' }}</strong> pada {{ $deteksi->created_at->format('d M Y H:i') }}
         </p>
     </div>
     <div class="d-flex gap-2">
@@ -28,7 +28,7 @@
     <div class="col-md-4">
         <div class="card card-custom p-3 border-start border-primary border-4 shadow-sm h-100">
             <div class="text-muted small fw-semibold">Total Data Dianalisis</div>
-            <div class="fs-4 fw-bold text-dark mt-1">{{ number_format($deteksi->total_data) }} Titik Harga</div>
+            <div class="fs-4 fw-bold text-dark mt-1">{{ number_format($deteksi->total_data) }} Data Harga</div>
             <div class="small text-secondary mt-1">
                 {{ $deteksi->periode_awal ? $deteksi->periode_awal->format('d M') : '' }} - {{ $deteksi->periode_akhir ? $deteksi->periode_akhir->format('d M Y') : '' }}
             </div>
@@ -48,7 +48,7 @@
     <div class="col-md-4">
         <div class="card card-custom p-3 border-start border-success border-4 shadow-sm h-100">
             <div class="text-muted small fw-semibold">Data Pola Wajar (Normal)</div>
-            <div class="fs-4 fw-bold text-success mt-1">{{ number_format($deteksi->total_data - $deteksi->total_anomali) }} Data</div>
+            <div class="fs-4 fw-bold text-success mt-1">{{ number_format($deteksi->total_normal) }} Data</div>
             <div class="small text-secondary mt-1">Memenuhi pola umum pasar</div>
         </div>
     </div>
@@ -75,7 +75,6 @@
             <h5 class="fw-bold mb-1 text-dark">
                 <i class="bi bi-graph-up-arrow text-primary me-2"></i>Visualisasi Perbandingan Harga Antar Pasar
             </h5>
-            <p class="small text-muted mb-0">Titik berwarna <span class="badge bg-danger">Merah</span> menandai harga yang terindikasi anomali oleh Isolation Forest.</p>
         </div>
 
         @if($distinctKomoditas->count() > 1)
@@ -111,7 +110,7 @@
         </div> -->
 
         <!-- BAR CHART -->
-        <div class="col-lg-8">
+        <div class="col-lg-12">
             <div class="p-3 bg-light rounded border">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="fw-bold text-dark small">Rata-rata Harga Pasar</span>

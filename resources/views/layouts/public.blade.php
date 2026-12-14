@@ -155,8 +155,10 @@
     <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--bps-navy);">
         <div class="container py-2">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('public.dashboard') }}">
-                <div class="bg-white rounded-circle p-1 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                    <i class="bi bi-graph-up-arrow text-primary fs-5"></i>
+                <div class="d-flex align-items-center gap-3">
+                <img src="{{ asset('images/Logo_BPS.png') }}"
+                alt="Logo BPS Kota Palembang"
+                style="width: 40px; height: 40px; object-fit: contain;">
                 </div>
                 <div>
                     <span class="fw-bold fs-6 tracking-tight text-white">PORTAL HARGA PASAR</span>

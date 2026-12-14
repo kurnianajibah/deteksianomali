@@ -6,13 +6,12 @@
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold text-dark mb-1">Deteksi Anomali Harga Antar Pasar</h3>
-        <p class="text-muted mb-0">Menjalankan pemrosesan machine learning (Isolation Forest) untuk mendeteksi deviasi harga yang tidak wajar.</p>
     </div>
 </div>
 
-<div class="row g-4 mb-4">
+<div class="row g-6 mb-4">
     <!-- FORM EKSEKUSI DETEKSI -->
-    <div class="col-12 col-xl-10">
+    <div class="col-12 col-xl-20">
         <div class="card card-custom p-4 shadow-sm h-100">
             <h5 class="fw-bold mb-3 text-dark border-bottom pb-2">
                 <i class="bi bi-play-circle-fill text-primary me-2"></i>Parameter Eksekusi Deteksi
@@ -44,19 +43,6 @@
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label for="contamination" class="form-label small fw-semibold text-secondary">
-                        Tingkat Ekspektasi Anomali (Contamination Rate)
-                    </label>
-                    <select name="contamination" id="contamination" class="form-select">
-                        <option value="0.05">5% (Sangat Selektif / Hanya Outlier Ekstrem)</option>
-                        <option value="0.10" selected>10% (Standar Rekomendasi)</option>
-                        <option value="0.15">15% (Sensitif)</option>
-                        <option value="0.20">20% (Sangat Sensitif)</option>
-                    </select>
-                    <div class="form-text">Mengatur proporsi estimasi outlier pada algoritma Isolation Forest.</div>
-                </div>
-
                 <div class="alert alert-info py-2 small mb-4">
                     <i class="bi bi-info-circle-fill me-1"></i>
                     Tersedia <strong>{{ number_format($totalDataHarga) }}</strong> data harga pasar di database untuk dianalisis.
@@ -70,39 +56,6 @@
             </form>
         </div>
     </div>
-
-    <!-- PANDUAN KERJA ALGORITMA ISOLATION FOREST
-    <div class="col-lg-7">
-        <div class="card card-custom p-4 shadow-sm h-100 bg-light">
-            <h5 class="fw-bold mb-3 text-dark border-bottom pb-2">
-                <i class="bi bi-diagram-3-fill text-primary me-2"></i>Tentang Algoritma Isolation Forest BPS
-            </h5>
-
-            <p class="text-secondary small mb-3">
-                Algoritma <em>Isolation Forest</em> bekerja dengan prinsip memisahkan titik data anomali (outliers) yang memiliki karakteristik berbeda secara signifikan dibandingkan pola umum harga komoditas sejenis di pasar lainnya:
-            </p>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <div class="p-3 bg-white rounded border h-100 shadow-xs">
-                        <div class="fw-bold text-dark small mb-1"><i class="bi bi-check2-circle text-primary me-1"></i> Perbandingan Antar Pasar</div>
-                        <p class="small text-muted mb-0">Perbandingan dilakukan terhadap komoditas yang sama pada pasar-pasar berbeda pada periode waktu yang relevan.</p>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="p-3 bg-white rounded border h-100 shadow-xs">
-                        <div class="fw-bold text-dark small mb-1"><i class="bi bi-person-check text-success me-1"></i> Penandaan Indikasi</div>
-                        <p class="small text-muted mb-0">Hasil model merupakan indikasi bantuan pemeriksaan, bukan penetapan mutlak kesalahan pencatatan harga.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="p-3 bg-white rounded border shadow-xs">
-                <div class="fw-bold text-dark small mb-1"><i class="bi bi-shield-exclamation text-warning me-1"></i> Integritas Data Sumber</div>
-                <p class="small text-muted mb-0">Sistem tidak akan mengubah atau menghapus data harga sumber asli secara otomatis. Verifikasi lanjutan dilakukan oleh petugas berwenang.</p>
-            </div>
-        </div>
-    </div> -->
 </div>
 
 <!-- RIWAYAT PELAKSANAAN DETEKSI SEBELUMNYA -->

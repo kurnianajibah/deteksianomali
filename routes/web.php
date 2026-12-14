@@ -83,8 +83,6 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/{komoditas}', [KomoditasController::class, 'destroy'])->name('destroy');
         });
 
-        // SEMENTARA: Manajemen Pengguna tetap dibuka untuk Operator.
-        // Keputusan (dipertahankan atau dihapus) diambil di langkah 6.
         Route::resource('users', UserController::class)->except(['show']);
     });
 

@@ -29,23 +29,23 @@
 
         .login-card {
             border: none;
-            border-radius: 1.25rem;
+            border-radius: 1rem;
             box-shadow: 0 15px 35px rgba(0, 44, 83, 0.12);
             overflow: hidden;
             background: #ffffff;
-            max-width: 460px;
+            max-width: 500px;
             width: 100%;
         }
 
         .login-header {
             background: linear-gradient(135deg, var(--bps-navy) 0%, var(--bps-blue) 100%);
             color: #ffffff;
-            padding: 2.25rem 2rem 1.75rem;
+            padding: 1.25rem 2rem 1.25rem;
             text-align: center;
         }
 
         .login-body {
-            padding: 2rem;
+            padding: 1.25rem;
         }
 
         .form-control {
@@ -65,17 +65,60 @@
         .btn-login:hover {
             opacity: 0.95;
         }
+
+        /* Judul halaman login */
+        .login-header h4 {
+            font-size: 22px;
+        }
+
+        /* Subjudul */
+        .login-header p {
+            font-size: 13px !important;
+            line-height: 1.5;
+        }
+
+        /* Label Username dan Password */
+        .form-label {
+            font-size: 13px;
+        }
+
+        /* Tulisan di dalam input */
+        .form-control {
+            font-size: 13px;
+        }
+
+        /* Tulisan placeholder */
+        .form-control::placeholder {
+            font-size: 12px;
+        }
+
+        /* Tulisan checkbox */
+        .form-check-label {
+            font-size: 13px;
+        }
+
+        /* Tulisan tombol login */
+        .btn-login {
+            font-size: 15px;
+        }
+
+        /* Link kembali ke dashboard */
+        .login-body a {
+            font-size: 13px;
+        }
     </style>
 </head>
 <body>
 
     <div class="login-card">
         <div class="login-header">
-            <div class="bg-white rounded-circle p-2 d-inline-flex align-items-center justify-content-center shadow-sm mb-2" style="width: 54px; height: 54px;">
-                <i class="bi bi-shield-lock-fill text-primary fs-3"></i>
+            <div class="mb-3">
+                <img src="{{ asset('images/Logo_BPS.png') }}"
+                alt="Logo BPS Kota Palembang"
+                style="width: 60px; height: 60px; object-fit: contain;">
             </div>
             <h4 class="fw-bold mb-1">Masuk ke Sistem</h4>
-            <p class="small text-white-50 mb-0">Deteksi Anomali Harga Bahan Pokok Antar Pasar<br><strong>BPS Kota Palembang</strong></p>
+            <p class="small text-white-50 mb-0">Deteksi Anomali Harga Bahan Pokok Antar Pasar BPS Kota Palembang</strong></p>
         </div>
 
         <div class="login-body">
@@ -117,7 +160,7 @@
 
                 <div class="d-grid mb-3">
                     <button type="submit" class="btn btn-primary btn-login text-white">
-                        <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Sekarang
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Login
                     </button>
                 </div>
 
@@ -128,7 +171,7 @@
                 </div>
             </form>
 
-            <!-- HINT AKUN DEMO -->
+            <!-- HINT AKUN DEMO
             <div class="mt-4 pt-3 border-top">
                 <div class="small fw-bold text-secondary mb-2 text-center">Akun Uji Coba:</div>
                 <div class="row g-2 text-center small">
@@ -151,7 +194,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </div> -->
         </div>
     </div>
 

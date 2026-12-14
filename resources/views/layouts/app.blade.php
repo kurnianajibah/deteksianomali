@@ -124,7 +124,7 @@
         }
 
         /* Perlebar area konten di layar besar */
-        @media (min-width: 1400px) {
+        @media (min-width: 1400px) 
             .container {
                 max-width: 1700px;
             }
@@ -137,8 +137,10 @@
     <nav class="navbar navbar-expand-lg navbar-dark navbar-bps sticky-top py-2">
         <div class="container-fluid px-3">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('dashboard') }}">
-                <div class="bg-white rounded-circle p-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-shield-check text-primary fs-5"></i>
+                <div class="d-flex align-items-center gap-3">
+                <img src="{{ asset('images/Logo_BPS.png') }}"
+                alt="Logo BPS Kota Palembang"
+                style="width: 35px; height: 35px; object-fit: contain;">
                 </div>
                 <div>
                     <span class="fw-bold tracking-tight">SISTEM DETEKSI ANOMALI HARGA</span>
