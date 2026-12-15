@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DataTidakMencukupiException;
 use App\Models\DataHarga;
 use App\Models\HasilDeteksi;
 use App\Models\Komoditas;
-use App\Models\Pasar;
 use App\Models\RiwayatAnalisis;
-use App\Services\AnomalyDetectionService;
-use Carbon\Carbon;
+use App\Services\DeteksiAnomaliRunner;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DeteksiAnomaliController extends Controller
 {
     public function __construct(
-        protected AnomalyDetectionService $detectionService
+        protected DeteksiAnomaliRunner $runner
     ) {}
 
     public function index()
@@ -42,109 +40,22 @@ class DeteksiAnomaliController extends Controller
             'contamination' => ['nullable', 'numeric', 'min:0.01', 'max:0.40'],
         ]);
 
-        $query = DataHarga::with(['komoditas', 'pasar']);
-
-        if (!empty($validated['komoditas_id'])) {
-            $query->where('komoditas_id', $validated['komoditas_id']);
-        }
-
-        if (!empty($validated['start_date'])) {
-            $query->whereDate('tanggal', '>=', $validated['start_date']);
-        }
-
-        if (!empty($validated['end_date'])) {
-            $query->whereDate('tanggal', '<=', $validated['end_date']);
-        }
-
-        $dataHargaCollection = $query->orderBy('tanggal', 'asc')->get();
-
-        if ($dataHargaCollection->count() < 4) {
-            return back()->with('error', 'Jumlah data harga tidak mencukupi untuk analisis Isolation Forest (minimal diperlukan 4 titik data antar pasar). Silakan perlebar rentang tanggal atau tambahkan data terlebih dahulu.');
-        }
-
-        $startDate = $dataHargaCollection->min('tanggal')->format('Y-m-d');
-        $endDate = $dataHargaCollection->max('tanggal')->format('Y-m-d');
-
-        $contamination = (float)($validated['contamination'] ?? 0.10);
-
-        // Catat riwayat analisis dengan status 'berjalan'
-        $riwayat = RiwayatAnalisis::create([
-            'user_id' => Auth::id(),
-            'nama_model' => 'Isolation Forest (scikit-learn)',
-            'tanggal_mulai' => now(),
-            'periode_awal' => $startDate,
-            'periode_akhir' => $endDate,
-            'total_data' => $dataHargaCollection->count(),
-            'total_anomali' => 0,
-            'status' => 'berjalan',
-            'keterangan' => 'Proses deteksi anomali harga komoditas antar pasar.',
-        ]);
-
-        // Siapkan baris data untuk dikirim ke Python
-        $payloadData = [];
-        foreach ($dataHargaCollection as $dh) {
-            $payloadData[] = [
-                'id' => $dh->id,
-                'komoditas_id' => $dh->komoditas_id,
-                'komoditas_nama' => $dh->komoditas?->nama_bahan ?? '',
-                'pasar_id' => $dh->pasar_id,
-                'pasar_nama' => $dh->pasar?->nama_pasar ?? '',
-                'tanggal' => $dh->tanggal->format('Y-m-d'),
-                'harga' => (float)$dh->harga,
-            ];
-        }
-
         try {
-            // Panggil Service Python
-            $result = $this->detectionService->detect($payloadData, $contamination);
-
-            DB::beginTransaction();
-
-            $totalAnomali = 0;
-            $now = now();
-
-            foreach ($result['results'] as $item) {
-                $statusAnomali = $item['status_anomali'] === 'anomali' ? 'anomali' : 'normal';
-                if ($statusAnomali === 'anomali') {
-                    $totalAnomali++;
-                }
-
-                HasilDeteksi::create([
-                    'riwayat_analisis_id' => $riwayat->id,
-                    'data_harga_id' => $item['data_harga_id'],
-                    'status_anomali' => $statusAnomali,
-                    'skor_anomali' => $item['skor_anomali'] ?? 0.0,
-                    'status_pemeriksaan' => 'belum_diperiksa',
-                    'catatan_pemeriksaan' => null,
-                    'diperiksa_oleh' => null,
-                    'tanggal_pemeriksaan' => null,
-                ]);
-            }
-
-            // Perbarui riwayat analisis
-            $riwayat->update([
-                'status' => 'berhasil',
-                'tanggal_selesai' => $now,
-                'total_anomali' => $totalAnomali,
-                'keterangan' => "Deteksi selesai: {$result['total_data']} data diproses, {$totalAnomali} data terindikasi anomali.",
-            ]);
-
-            DB::commit();
-
-            return redirect()->route('deteksi.show', $riwayat->id)
-                ->with('success', "Deteksi Isolation Forest berhasil dijalankan! Ditemukan {$totalAnomali} indikasi anomali dari {$result['total_data']} data.");
-
+            $riwayat = $this->runner->jalankan(
+                komoditasId: $validated['komoditas_id'] ?? null,
+                startDate: $validated['start_date'] ?? null,
+                endDate: $validated['end_date'] ?? null,
+                contamination: (float) ($validated['contamination'] ?? DeteksiAnomaliRunner::DEFAULT_CONTAMINATION),
+                userId: Auth::id(),
+            );
+        } catch (DataTidakMencukupiException $e) {
+            return back()->with('error', $e->getMessage());
         } catch (Exception $e) {
-            DB::rollBack();
-
-            $riwayat->update([
-                'status' => 'gagal',
-                'tanggal_selesai' => now(),
-                'keterangan' => 'Gagal: ' . substr($e->getMessage(), 0, 500),
-            ]);
-
             return back()->with('error', 'Proses deteksi anomali gagal: ' . $e->getMessage());
         }
+
+        return redirect()->route('deteksi.show', $riwayat->id)
+            ->with('success', "Deteksi Isolation Forest berhasil dijalankan! Ditemukan {$riwayat->total_anomali} indikasi anomali dari {$riwayat->total_data} data.");
     }
 
     public function show(Request $request, RiwayatAnalisis $deteksi)
@@ -175,7 +86,7 @@ class DeteksiAnomaliController extends Controller
         // Siapkan data grafik: kelompokkan per komoditas & pasar
         // Daftar komoditas dalam riwayat ini
         $distinctKomoditas = $allResults->pluck('dataHarga.komoditas')->unique('id')->values();
-        
+
         // Pilihan komoditas untuk visualisasi grafik (default komoditas pertama)
         $chartKomoditasId = $request->get('chart_komoditas_id', $distinctKomoditas->first()?->id);
         $chartKomoditas = $distinctKomoditas->firstWhere('id', $chartKomoditasId) ?? $distinctKomoditas->first();
@@ -195,7 +106,7 @@ class DeteksiAnomaliController extends Controller
         $pasarInChart = $chartResults->pluck('dataHarga.pasar')->unique('id')->values();
         $lineDatasets = [];
         $colorPalette = [
-            '#0d6efd', '#198754', '#fd7e14', '#6f42c1', '#20c997', 
+            '#0d6efd', '#198754', '#fd7e14', '#6f42c1', '#20c997',
             '#0dcaf0', '#d63384', '#6610f2', '#ffc107', '#343a40'
         ];
 
@@ -284,4 +195,3 @@ class DeteksiAnomaliController extends Controller
         return back()->with('success', 'Hasil pemeriksaan dan catatan petugas berhasil disimpan.');
     }
 }
-
