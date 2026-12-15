@@ -65,7 +65,7 @@ class DeteksiAnomaliController extends Controller
         $filterStatus = $request->get('filter_status', 'semua');
         $filterPemeriksaan = $request->get('filter_pemeriksaan', 'semua');
 
-        $query = HasilDeteksi::with(['dataHarga.komoditas', 'dataHarga.pasar', 'pemeriksa'])
+        $query = HasilDeteksi::with(['dataHarga.komoditas', 'dataHarga.pasar', 'pemeriksa', 'riwayatKoreksi'])
             ->where('riwayat_analisis_id', $deteksi->id);
 
         if ($filterStatus === 'anomali') {
@@ -122,13 +122,13 @@ class DeteksiAnomaliController extends Controller
 
             $pasarRecords = $chartResults->where('dataHarga.pasar_id', $pasar->id);
             if ($pasarRecords->count() > 0) {
-                $barPasarAvg[$pasar->nama_pasar] = round($pasarRecords->avg('dataHarga.harga'), 0);
+                $barPasarAvg[$pasar->nama_pasar] = round($pasarRecords->avg('harga_tampil'), 0);
             }
 
             foreach ($chartDates as $tgl) {
                 $item = $pasarRecords->first(fn($h) => $h->dataHarga->tanggal->format('Y-m-d') === $tgl);
                 if ($item) {
-                    $prices[] = (float)$item->dataHarga->harga;
+                    $prices[] = $item->harga_tampil;
                     if ($item->status_anomali === 'anomali') {
                         $pointBackgroundColors[] = '#dc3545'; // Merah mencolok untuk titik anomali
                         $pointBorderColors[] = '#b02a37';

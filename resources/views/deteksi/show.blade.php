@@ -3,6 +3,16 @@
 @section('title', 'Hasil Deteksi Anomali #' . $deteksi->id)
 
 @section('content')
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <div class="fw-semibold mb-1">Pemeriksaan tidak dapat disimpan:</div>
+        <ul class="mb-0">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
         <div class="d-flex align-items-center gap-2">
@@ -144,6 +154,7 @@
                 <option value="belum_diperiksa" {{ $filterPemeriksaan === 'belum_diperiksa' ? 'selected' : '' }}>Belum Diperiksa</option>
                 <option value="sesuai" {{ $filterPemeriksaan === 'sesuai' ? 'selected' : '' }}>Sesuai Pasar</option>
                 <option value="perlu_tindak_lanjut" {{ $filterPemeriksaan === 'perlu_tindak_lanjut' ? 'selected' : '' }}>Perlu Tindak Lanjut</option>
+                <option value="sudah_dikoreksi" {{ $filterPemeriksaan === 'sudah_dikoreksi' ? 'selected' : '' }}>Sudah Dikoreksi</option>
             </select>
         </form>
     </div>
@@ -174,7 +185,12 @@
                         <td>{{ $item->dataHarga?->pasar?->nama_pasar }}</td>
                         <td><span class="small text-muted">{{ $item->dataHarga?->tanggal?->format('d/m/Y') }}</span></td>
                         <td class="text-end fw-bold {{ $item->isAnomali() ? 'text-danger' : 'text-dark' }}">
-                            {{ $item->dataHarga?->formatted_harga }}
+                            Rp {{ number_format($item->harga_tampil, 0, ',', '.') }}
+                            @if($item->status_pemeriksaan === 'sudah_dikoreksi' && $item->riwayatKoreksi->first())
+                                <div class="small text-success fw-normal">
+                                    Dikoreksi menjadi Rp {{ number_format((float) $item->riwayatKoreksi->first()->harga_baru, 0, ',', '.') }}
+                                </div>
+                            @endif
                         </td>
                         <td class="text-center">{!! $item->status_anomali_badge !!}</td>
                         <!-- <td class="text-center">
@@ -193,9 +209,13 @@
                         </td>
                         @if(Auth::user()->isOperator())
                             <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#modalPemeriksaan{{ $item->id }}" title="Periksa atau tindak lanjuti">
-                                    <i class="bi bi-pencil-square"></i> Periksa
-                                </button>
+                                @if($item->status_pemeriksaan === 'sudah_dikoreksi')
+                                    <span class="small text-muted">Sudah dikoreksi</span>
+                                @else
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#modalPemeriksaan{{ $item->id }}" title="Periksa atau tindak lanjuti">
+                                        <i class="bi bi-pencil-square"></i> Periksa
+                                    </button>
+                                @endif
 
                                 <!-- MODAL PEMERIKSAAN PETUGAS -->
                                 <div class="modal fade" id="modalPemeriksaan{{ $item->id }}" tabindex="-1" aria-hidden="true">
@@ -212,13 +232,13 @@
                                                         <div><strong>Komoditas:</strong> {{ $item->dataHarga?->komoditas?->nama_bahan }}</div>
                                                         <div><strong>Pasar:</strong> {{ $item->dataHarga?->pasar?->nama_pasar }}</div>
                                                         <div><strong>Tanggal:</strong> {{ $item->dataHarga?->tanggal?->format('d M Y') }}</div>
-                                                        <div><strong>Harga Terdata:</strong> <span class="fw-bold text-primary">{{ $item->dataHarga?->formatted_harga }}</span></div>
+                                                        <div><strong>Harga Terdata:</strong> <span class="fw-bold text-primary">Rp {{ number_format($item->harga_tampil, 0, ',', '.') }}</span></div>
                                                         <div><strong>Status Algoritma:</strong> {!! $item->status_anomali_badge !!} (Skor: {{ number_format($item->skor_anomali, 3) }})</div>
                                                     </div>
 
                                                     <div class="mb-3">
                                                         <label class="form-label fw-semibold small text-secondary">Hasil Verifikasi Petugas <span class="text-danger">*</span></label>
-                                                        <select name="status_pemeriksaan" class="form-select" required>
+                                                        <select name="status_pemeriksaan" class="form-select js-status-pemeriksaan" required>
                                                             <option value="sesuai" {{ $item->status_pemeriksaan === 'sesuai' ? 'selected' : '' }}>
                                                                 Sesuai (Harga terkonfirmasi wajar di lapangan)
                                                             </option>
@@ -230,7 +250,27 @@
                                                             </option>
                                                         </select>
                                                     </div>
-
+                                                                                                        <div class="js-blok-koreksi d-none border rounded p-3 mb-3 bg-light">
+                                                        <div class="fw-semibold small text-secondary mb-2">Koreksi harga (isi hanya bila harga memang keliru)</div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small text-secondary">Harga setelah koreksi (Rp)</label>
+                                                            <input type="number" name="harga_koreksi" class="form-control" min="1" step="1" placeholder="Kosongkan bila belum dikoreksi">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small text-secondary">Alasan koreksi <span class="text-muted">(wajib bila harga diisi)</span></label>
+                                                            <select name="alasan_kategori" class="form-select">
+                                                                <option value="">-- Pilih alasan --</option>
+                                                                @foreach (\App\Models\RiwayatKoreksi::KATEGORI as $key => $label)
+                                                                    <option value="{{ $key }}">{{ $label }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <label class="form-label small text-secondary">Catatan alasan (mis. konfirmasi petugas lapangan)</label>
+                                                            <textarea name="alasan_catatan" class="form-control" rows="2"></textarea>
+                                                        </div>
+                                                        <div class="form-text">Setelah disimpan, deteksi dijalankan ulang otomatis dan hasilnya terbuka sebagai proses baru.</div>
+                                                    </div>
                                                     <div class="mb-3">
                                                         <label class="form-label fw-semibold small text-secondary">Catatan Verifikasi / Tindak Lanjut</label>
                                                         <textarea name="catatan_pemeriksaan" class="form-control" rows="3" placeholder="Tuliskan keterangan hasil pengecekan lapangan...">{{ $item->catatan_pemeriksaan }}</textarea>
@@ -265,6 +305,19 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Tampilkan isian koreksi hanya bila status = Perlu Tindak Lanjut
+        document.querySelectorAll('.js-status-pemeriksaan').forEach(function (select) {
+            const blok = select.closest('form').querySelector('.js-blok-koreksi');
+            const atur = function () {
+                const tampil = select.value === 'perlu_tindak_lanjut';
+                blok.classList.toggle('d-none', !tampil);
+                if (!tampil) {
+                    blok.querySelectorAll('input, select, textarea').forEach(function (el) { el.value = ''; });
+                }
+            };
+            select.addEventListener('change', atur);
+            atur();
+        });
         // Line Chart
         const lineCanvas = document.getElementById('deteksiLineChart');
         if (lineCanvas) {
