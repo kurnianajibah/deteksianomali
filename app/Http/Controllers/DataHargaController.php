@@ -149,6 +149,7 @@ class DataHargaController extends Controller
             $successCount = 0;
             $updatedCount = 0;
             $skippedCount = 0;
+            $restoredCount = 0;
             $errors = [];
 
             DB::beginTransaction();
@@ -204,32 +205,58 @@ class DataHargaController extends Controller
                     ['nama_pasar' => $namaPasar]
                 );
 
-                // Upsert record harga
-                $record = DataHarga::updateOrCreate(
-                    [
+                // Cari record TERMASUK yang sudah di-soft delete (index unik tetap menghitungnya)
+                $record = DataHarga::withTrashed()
+                    ->where('komoditas_id', $komoditas->id)
+                    ->where('pasar_id', $pasar->id)
+                    ->whereDate('tanggal', $parsedDate)
+                    ->first();
+
+                $sumberFinal = !empty($sumber) ? $sumber : 'Survei Excel BPS';
+
+                if (!$record) {
+                    DataHarga::create([
                         'komoditas_id' => $komoditas->id,
                         'pasar_id' => $pasar->id,
                         'tanggal' => $parsedDate,
-                    ],
-                    [
                         'harga' => $harga,
-                        'sumber_data' => !empty($sumber) ? $sumber : 'Survei Excel BPS',
+                        'sumber_data' => $sumberFinal,
                         'created_by' => Auth::id(),
-                    ]
-                );
-
-                if ($record->wasRecentlyCreated) {
+                    ]);
                     $successCount++;
+                    continue;
+                }
+
+                // Harga yang sudah dikoreksi operator tidak boleh tertimpa impor ulang
+                if ($record->sudah_dikoreksi) {
+                    $skippedCount++;
+                    $errors[] = "Baris {$rowNum}: Harga {$namaKomoditas} di {$namaPasar} ({$parsedDate}) sudah dikoreksi, sehingga tidak ditimpa.";
+                    continue;
+                }
+
+                if ($record->trashed()) {
+                    $record->restore();
+                    $record->forceFill(['alasan_hapus' => null, 'dihapus_oleh' => null]);
+                    $restoredCount++;
                 } else {
                     $updatedCount++;
                 }
+
+                $record->update([
+                    'harga' => $harga,
+                    'sumber_data' => $sumberFinal,
+                    'created_by' => Auth::id(),
+                ]);
             }
 
             DB::commit();
 
-            $msg = "Impor data berhasil diproses: {$successCount} data baru ditambahkan, {$updatedCount} data diperbarui.";
+                        $msg = "Impor data berhasil diproses: {$successCount} data baru ditambahkan, {$updatedCount} data diperbarui.";
+            if ($restoredCount > 0) {
+                $msg .= " {$restoredCount} data yang sebelumnya dihapus dipulihkan.";
+            }
             if ($skippedCount > 0) {
-                $msg .= " ({$skippedCount} baris dilewati karena format tidak sesuai).";
+                $msg .= " ({$skippedCount} baris dilewati: format tidak sesuai atau harga sudah dikoreksi).";
             }
 
             return redirect()->route('data-harga.index')->with('success', $msg)->with('import_errors', array_slice($errors, 0, 5));
