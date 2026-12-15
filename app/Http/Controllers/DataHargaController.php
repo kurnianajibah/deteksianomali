@@ -57,33 +57,65 @@ class DataHargaController extends Controller
 
     public function update(Request $request, DataHarga $dataHarga)
     {
+        // Harga TIDAK bisa diubah di sini. Perubahan harga dilakukan lewat koreksi
+        // pada halaman hasil deteksi agar tercatat beserta alasannya.
         $validated = $request->validate([
             'komoditas_id' => ['required', 'exists:komoditas,id'],
             'pasar_id' => ['required', 'exists:pasar,id'],
             'tanggal' => ['required', 'date'],
-            'harga' => ['required', 'numeric', 'min:1'],
             'sumber_data' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $exists = DataHarga::where('komoditas_id', $validated['komoditas_id'])
+        // withTrashed: index unik database tetap menghitung data yang sudah di-soft delete
+        $bentrok = DataHarga::withTrashed()
+            ->where('komoditas_id', $validated['komoditas_id'])
             ->where('pasar_id', $validated['pasar_id'])
             ->whereDate('tanggal', $validated['tanggal'])
             ->where('id', '!=', $dataHarga->id)
-            ->exists();
+            ->first();
 
-        if ($exists) {
-            return back()->withInput()->with('error', 'Data harga untuk komoditas, pasar, dan tanggal tersebut sudah terdaftar pada rekaman lain.');
+        if ($bentrok) {
+            $pesan = $bentrok->trashed()
+                ? 'Kombinasi komoditas, pasar, dan tanggal tersebut pernah ada dan sudah dihapus. Pulihkan lewat impor Excel atau gunakan kombinasi lain.'
+                : 'Data harga untuk komoditas, pasar, dan tanggal tersebut sudah terdaftar pada rekaman lain.';
+
+            return back()->withInput()->with('error', $pesan);
         }
+
+        $kunciBerubah = $dataHarga->komoditas_id != $validated['komoditas_id']
+            || $dataHarga->pasar_id != $validated['pasar_id']
+            || $dataHarga->tanggal->format('Y-m-d') !== Carbon::parse($validated['tanggal'])->format('Y-m-d');
 
         $dataHarga->update($validated);
 
-        return redirect()->route('data-harga.index')->with('success', 'Data harga berhasil diperbarui.');
+        $pesan = 'Data harga berhasil diperbarui.';
+        if ($kunciBerubah) {
+            $pesan .= ' Komoditas, pasar, atau tanggal berubah, jalankan ulang deteksi agar hasilnya sesuai data terbaru.';
+        }
+
+        return redirect()->route('data-harga.index')->with('success', $pesan);
     }
 
-    public function destroy(DataHarga $dataHarga)
+    public function destroy(Request $request, DataHarga $dataHarga)
     {
-        $dataHarga->delete();
-        return redirect()->route('data-harga.index')->with('success', 'Data harga berhasil dihapus.');
+        $validated = $request->validate([
+            'alasan_hapus' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'alasan_hapus.required' => 'Alasan penghapusan wajib diisi.',
+            'alasan_hapus.min' => 'Alasan penghapusan minimal 5 karakter.',
+        ]);
+
+        DB::transaction(function () use ($dataHarga, $validated) {
+            $dataHarga->forceFill([
+                'alasan_hapus' => $validated['alasan_hapus'],
+                'dihapus_oleh' => Auth::id(),
+            ])->save();
+
+            $dataHarga->delete(); // soft delete
+        });
+
+        return redirect()->route('data-harga.index')
+            ->with('success', 'Data harga berhasil dihapus. Jalankan ulang deteksi agar hasilnya sesuai data terbaru.');
     }
 
     public function upload()
@@ -117,7 +149,7 @@ class DataHargaController extends Controller
 
             // Identifikasi baris header (baris 1)
             $headerRow = array_shift($rows);
-            
+
             // Petakan kolom
             $colMap = [
                 'komoditas' => null,
@@ -251,7 +283,7 @@ class DataHargaController extends Controller
 
             DB::commit();
 
-                        $msg = "Impor data berhasil diproses: {$successCount} data baru ditambahkan, {$updatedCount} data diperbarui.";
+            $msg = "Impor data berhasil diproses: {$successCount} data baru ditambahkan, {$updatedCount} data diperbarui.";
             if ($restoredCount > 0) {
                 $msg .= " {$restoredCount} data yang sebelumnya dihapus dipulihkan.";
             }
@@ -321,4 +353,3 @@ class DataHargaController extends Controller
         ]);
     }
 }
-

@@ -3,6 +3,17 @@
 @section('title', 'Data Harga Bahan Pokok')
 
 @section('content')
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <div class="fw-semibold mb-1">Terdapat kesalahan:</div>
+        <ul class="mb-0">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
         <h3 class="fw-bold text-dark mb-1">Data Harga Bahan Pokok</h3>
@@ -98,21 +109,57 @@
                         <td class="fw-bold text-dark">{{ $item->komoditas?->nama_bahan }}</td>
                         <td>{{ $item->pasar?->nama_pasar }}</td>
                         <td><i class="bi bi-calendar3 me-1 text-muted"></i>{{ $item->tanggal->format('d/m/Y') }}</td>
-                        <td class="text-end fw-bold text-primary">{{ $item->formatted_harga }}</td>
+                        <td class="text-end fw-bold text-primary">
+                            {{ $item->formatted_harga }}
+                            @if($item->sudah_dikoreksi && $item->harga_awal !== null)
+                                <div class="small text-success fw-normal">
+                                    Dikoreksi (awal Rp {{ number_format($item->harga_awal, 0, ',', '.') }})
+                                </div>
+                            @endif
+                        </td>
                         <td><span class="small text-muted">{{ $item->sumber_data ?: 'BPS' }}</span></td>
                         <td><span class="small text-secondary">{{ $item->user?->nama ?? 'Sistem' }}</span></td>
                         <td class="text-center">
                             <div class="btn-group btn-group-sm">
-                                <a href="{{ route('data-harga.edit', $item->id) }}" class="btn btn-outline-primary" title="Edit Harga">
+                                <a href="{{ route('data-harga.edit', $item->id) }}" class="btn btn-outline-primary" title="Edit Data">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
-                                <form action="{{ route('data-harga.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus data harga ini?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger" title="Hapus Data">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalHapus{{ $item->id }}" title="Hapus Data">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+
+                            <!-- MODAL HAPUS (WAJIB ALASAN) -->
+                            <div class="modal fade" id="modalHapus{{ $item->id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog text-start">
+                                    <div class="modal-content">
+                                        <form action="{{ route('data-harga.destroy', $item->id) }}" method="POST">
+                                            @csrf
+                                            @method('DELETE')
+                                            <div class="modal-header">
+                                                <h5 class="modal-title fw-bold">Hapus Data Harga</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="p-3 bg-light rounded mb-3 small">
+                                                    <div><strong>Komoditas:</strong> {{ $item->komoditas?->nama_bahan }}</div>
+                                                    <div><strong>Pasar:</strong> {{ $item->pasar?->nama_pasar }}</div>
+                                                    <div><strong>Tanggal:</strong> {{ $item->tanggal->format('d M Y') }}</div>
+                                                    <div><strong>Harga:</strong> {{ $item->formatted_harga }}</div>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-semibold small text-secondary">Alasan penghapusan <span class="text-danger">*</span></label>
+                                                    <textarea name="alasan_hapus" class="form-control" rows="3" minlength="5" maxlength="500" required placeholder="Mis. data ganda, salah unggah berkas, pasar tidak disurvei."></textarea>
+                                                </div>
+                                                <div class="form-text">Data tidak dihapus permanen: alasan dan pelakunya dicatat, dan data bisa dipulihkan lewat impor Excel.</div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                                                <button type="submit" class="btn btn-danger">Hapus Data</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -130,4 +177,3 @@
     </div>
 </div>
 @endsection
-

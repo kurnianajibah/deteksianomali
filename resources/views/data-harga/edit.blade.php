@@ -55,12 +55,19 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="harga" class="form-label fw-semibold small text-secondary">Nilai Harga (Rp) <span class="text-danger">*</span></label>
-                        <input type="number" step="100" name="harga" id="harga" class="form-control @error('harga') is-invalid @enderror" value="{{ old('harga', $dataHarga->harga) }}" required>
-                        @error('harga')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                        <label class="form-label fw-semibold small text-secondary">Nilai Harga (Rp)</label>
+                        <input type="text" class="form-control bg-light" value="{{ $dataHarga->formatted_harga }}" disabled>
+                        @if($dataHarga->sudah_dikoreksi && $dataHarga->harga_awal !== null)
+                            <div class="form-text text-success">
+                                Sudah dikoreksi. Harga awal: Rp {{ number_format($dataHarga->harga_awal, 0, ',', '.') }}
+                            </div>
+                        @endif
                     </div>
+                </div>
+
+                <div class="alert alert-info small py-2 mb-3">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Harga tidak dapat diubah dari halaman ini. Bila harga keliru, jalankan deteksi anomali lalu lakukan koreksi pada halaman hasil deteksi (pilih "Perlu Tindak Lanjut") agar perubahan tercatat beserta alasannya.
                 </div>
 
                 <div class="mb-4">
@@ -77,4 +84,3 @@
     </div>
 </div>
 @endsection
-
