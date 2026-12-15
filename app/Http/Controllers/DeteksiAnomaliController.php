@@ -11,6 +11,8 @@ use App\Services\DeteksiAnomaliRunner;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Requests\PemeriksaanRequest;
+use App\Services\KoreksiHargaService;
 
 class DeteksiAnomaliController extends Controller
 {
@@ -176,18 +178,36 @@ class DeteksiAnomaliController extends Controller
         ));
     }
 
-    public function updatePemeriksaan(Request $request, HasilDeteksi $hasilDeteksi)
-    {
-        $validated = $request->validate([
-            'status_pemeriksaan' => ['required', 'in:sesuai,perlu_tindak_lanjut,belum_diperiksa'],
-            'catatan_pemeriksaan' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'status_pemeriksaan.required' => 'Pilih status tindak lanjut pemeriksaan.',
-        ]);
+    public function updatePemeriksaan(
+        PemeriksaanRequest $request,
+        HasilDeteksi $hasilDeteksi,
+        KoreksiHargaService $koreksi,
+    ) {
+        $v = $request->validated();
 
+        // Jalur A: harga dikoreksi -> riwayat, update harga, deteksi ulang
+        if (filled($v['harga_koreksi'] ?? null)) {
+            $hasil = $koreksi->koreksi(
+                $hasilDeteksi,
+                (float) $v['harga_koreksi'],
+                $v['alasan_kategori'],
+                $v['alasan_catatan'] ?? null,
+                $request->user(),
+            );
+
+            if ($hasil['run']) {
+                return redirect()->route('deteksi.show', $hasil['run']->id)
+                    ->with('success', 'Harga dikoreksi dan deteksi ulang selesai. Silakan periksa hasil deteksi yang baru.');
+            }
+
+            return back()->with('error', 'Harga berhasil dikoreksi, tetapi deteksi ulang gagal: '
+                . $hasil['error'] . ' Jalankan ulang deteksi lewat menu Deteksi Anomali.');
+        }
+
+        // Jalur B: hanya menyimpan hasil pemeriksaan (sama seperti sebelumnya)
         $hasilDeteksi->update([
-            'status_pemeriksaan' => $validated['status_pemeriksaan'],
-            'catatan_pemeriksaan' => $validated['catatan_pemeriksaan'],
+            'status_pemeriksaan' => $v['status_pemeriksaan'],
+            'catatan_pemeriksaan' => $v['catatan_pemeriksaan'] ?? null,
             'diperiksa_oleh' => Auth::id(),
             'tanggal_pemeriksaan' => now(),
         ]);
