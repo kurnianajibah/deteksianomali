@@ -16,6 +16,7 @@ class HasilDeteksi extends Model
         'data_harga_id',
         'status_anomali',
         'skor_anomali',
+        'harga_saat_deteksi',
         'status_pemeriksaan',
         'catatan_pemeriksaan',
         'diperiksa_oleh',
@@ -26,6 +27,7 @@ class HasilDeteksi extends Model
     {
         return [
             'skor_anomali' => 'float',
+            'harga_saat_deteksi' => 'float',
             'tanggal_pemeriksaan' => 'datetime',
         ];
     }
@@ -37,7 +39,7 @@ class HasilDeteksi extends Model
 
     public function dataHarga()
     {
-        return $this->belongsTo(DataHarga::class, 'data_harga_id');
+        return $this->belongsTo(DataHarga::class, 'data_harga_id')->withTrashed();
     }
 
     public function pemeriksa()
@@ -45,9 +47,19 @@ class HasilDeteksi extends Model
         return $this->belongsTo(User::class, 'diperiksa_oleh');
     }
 
+    public function riwayatKoreksi()
+    {
+        return $this->hasMany(RiwayatKoreksi::class, 'hasil_deteksi_id');
+    }
+
     public function isAnomali(): bool
     {
         return $this->status_anomali === 'anomali';
+    }
+
+    public function getHargaTampilAttribute(): float
+    {
+        return (float) ($this->harga_saat_deteksi ?? $this->dataHarga?->harga ?? 0);
     }
 
     public function getStatusAnomaliBadgeAttribute(): string
@@ -64,6 +76,7 @@ class HasilDeteksi extends Model
             'belum_diperiksa' => '<span class="badge bg-secondary">Belum Diperiksa</span>',
             'sesuai' => '<span class="badge bg-primary">Sesuai Pasar</span>',
             'perlu_tindak_lanjut' => '<span class="badge bg-warning text-dark">Perlu Tindak Lanjut</span>',
+            'sudah_dikoreksi' => '<span class="badge bg-info text-dark">Sudah Dikoreksi</span>',
             default => '<span class="badge bg-secondary">' . e($this->status_pemeriksaan) . '</span>',
         };
     }

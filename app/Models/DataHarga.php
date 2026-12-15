@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DataHarga extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $table = 'data_harga';
 
@@ -25,6 +27,8 @@ class DataHarga extends Model
         return [
             'tanggal' => 'date',
             'harga' => 'float',
+            'harga_awal' => 'float',
+            'sudah_dikoreksi' => 'boolean'
         ];
     }
 
@@ -46,6 +50,11 @@ class DataHarga extends Model
     public function hasilDeteksi()
     {
         return $this->hasMany(HasilDeteksi::class, 'data_harga_id');
+    }
+
+    public function riwayatKoreksi()
+    {
+        return $this->hasMany(RiwayatKoreksi::class)->latest();
     }
 
     public function getFormattedHargaAttribute(): string
